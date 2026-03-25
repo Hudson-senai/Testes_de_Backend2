@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Trunfo Dino</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@400;600;700&family=Barlow:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --sandy-brown: #fa9f42ff;
+    --muted-teal: #94a89aff;
+    --pine-teal: #294936ff;
+    --prussian-blue: #0d2149ff;
+    --dark-wine: #721817ff;
+    --bg: #0a1a30;
+    --card-bg: #0f2a1e;
+    --card-border: #294936;
+    --text-light: #e8f0eb;
+    --text-dim: #94a89aff;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text-light);
+    font-family: 'Barlow', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-image:
+      radial-gradient(ellipse at 20% 50%, rgba(41,73,54,0.25) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 20%, rgba(13,33,73,0.4) 0%, transparent 60%);
+  }
+
+  /* ── NOISE TEXTURE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 0; opacity: 0.4;
+  }
+
+  /* ── SCREENS ── */
+  .screen {
+    position: fixed; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    z-index: 10;
+    transition: opacity 0.4s, transform 0.4s;
+  }
+  .screen.hidden { opacity: 0; pointer-events: none; transform: scale(0.97); }
+
+  /* ── SETUP SCREEN ── */
+  #setup-screen { background: rgba(10,26,48,0.92); backdrop-filter: blur(8px); }
+
+  .setup-box {
+    background: linear-gradient(145deg, #0f2a1e, #0d2149);
+    border: 1px solid var(--pine-teal);
+    border-radius: 4px;
+    padding: 48px 52px;
+    width: min(520px, 92vw);
+    box-shadow: 0 0 80px rgba(250,159,66,0.08), 0 32px 64px rgba(0,0,0,0.5);
+    position: relative;
+    overflow: hidden;
+  }
+  .setup-box::before {
+    content: '🦕';
+    position: absolute; top: -20px; right: 24px;
+    font-size: 120px; opacity: 0.06; transform: rotate(-15deg);
+    pointer-events: none;
+  }
+
+  .setup-box h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(42px, 8vw, 64px);
+    color: var(--sandy-brown);
+    letter-spacing: 4px;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .setup-box .subtitle {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 13px; letter-spacing: 3px; text-transform: uppercase;
+    color: var(--muted-teal); margin-bottom: 36px;
+  }
+
+  .field { margin-bottom: 20px; }
+  .field label {
+    display: block;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--muted-teal); margin-bottom: 8px;
+  }
+  .field input, .field select {
+    width: 100%;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(148,168,154,0.25);
+    border-radius: 3px;
+    color: var(--text-light);
+    font-family: 'Barlow', sans-serif;
+    font-size: 15px;
+    padding: 11px 14px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+    -webkit-appearance: none;
+  }
+  .field input:focus, .field select:focus {
+    border-color: var(--sandy-brown);
+    box-shadow: 0 0 0 3px rgba(250,159,66,0.12);
+  }
+  .field select option { background: #0f2a1e; }
+
+  .fields-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  .btn-start {
+    width: 100%; margin-top: 28px;
+    background: var(--sandy-brown);
+    color: #0a1a30;
+    border: none; border-radius: 3px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px; letter-spacing: 3px;
+    padding: 14px;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s, box-shadow 0.2s;
+    box-shadow: 0 4px 20px rgba(250,159,66,0.3);
+  }
+  .btn-start:hover { background: #ffb55a; box-shadow: 0 6px 28px rgba(250,159,66,0.45); }
+  .btn-start:active { transform: scale(0.98); }
+
+  /* ── GAME SCREEN ── */
+  #game-screen {
+    flex-direction: column;
+    padding: 16px;
+    gap: 12px;
+    overflow-y: auto;
+    position: relative;
+    z-index: 5;
+  }
+
+  /* Header */
+  .game-header {
+    width: 100%; max-width: 980px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 4px;
+  }
+  .game-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px; letter-spacing: 3px; color: var(--sandy-brown);
+  }
+
+  /* Status bar */
+  .status-bar {
+    width: 100%; max-width: 980px;
+    background: rgba(41,73,54,0.3);
+    border: 1px solid rgba(41,73,54,0.6);
+    border-radius: 3px;
+    padding: 10px 20px;
+    text-align: center;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 16px; letter-spacing: 1px;
+    color: var(--text-light);
+    min-height: 42px;
+    transition: background 0.3s;
+  }
+  .status-bar.win { background: rgba(250,159,66,0.15); border-color: var(--sandy-brown); color: var(--sandy-brown); }
+  .status-bar.lose { background: rgba(114,24,23,0.2); border-color: var(--dark-wine); color: #ff6b6b; }
+  .status-bar.draw { background: rgba(13,33,73,0.5); border-color: var(--prussian-blue); color: var(--muted-teal); }
+
+  /* Arena */
+  .arena {
+    width: 100%; max-width: 980px;
+    display: grid;
+    grid-template-columns: 1fr 64px 1fr;
+    gap: 12px;
+    align-items: start;
+  }
+
+  /* Player panel */
+  .player-panel { display: flex; flex-direction: column; gap: 10px; }
+
+  .player-info {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 4px;
+  }
+  .player-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px; letter-spacing: 2px;
+  }
+  .player-name.active { color: var(--sandy-brown); }
+  .player-name.inactive { color: var(--muted-teal); }
+
+  .player-info.active-player {
+    background: rgba(250,159,66,0.07);
+    border: 1px solid rgba(250,159,66,0.35);
+    border-radius: 4px;
+    padding: 6px 10px;
+    box-shadow: 0 0 18px rgba(250,159,66,0.18), 0 0 6px rgba(250,159,66,0.12);
+  }
+  .player-info.inactive-player {
+    padding: 6px 10px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+  }
+
+  .attr-key {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 10px; letter-spacing: 1px;
+    color: rgba(250,159,66,0.6);
+    margin-right: 5px;
+    font-weight: 700;
+  }
+
+  .card-count {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 13px; letter-spacing: 1px; color: var(--muted-teal);
+  }
+  .card-count span {
+    font-size: 18px; font-weight: 700; color: var(--text-light); margin-right: 2px;
+  }
+
+  /* ── CARD ── */
+  .dino-card {
+    background: linear-gradient(160deg, #132b1f 0%, #0c1e38 100%);
+    border: 1px solid var(--card-border);
+    border-radius: 6px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    transition: box-shadow 0.3s, border-color 0.3s;
+  }
+  .dino-card.active-turn { border-color: var(--sandy-brown); box-shadow: 0 0 0 1px var(--sandy-brown), 0 12px 40px rgba(250,159,66,0.2); }
+  .dino-card.winner-flash { animation: winnerPulse 0.6s ease; }
+  .dino-card.loser-flash { animation: loserPulse 0.6s ease; }
+
+  @keyframes winnerPulse {
+    0%,100% { box-shadow: 0 8px 32px rgba(0,0,0,0.4); }
+    50% { box-shadow: 0 0 0 3px var(--sandy-brown), 0 16px 48px rgba(250,159,66,0.4); }
+  }
+  @keyframes loserPulse {
+    0%,100% { box-shadow: 0 8px 32px rgba(0,0,0,0.4); }
+    50% { box-shadow: 0 0 0 3px var(--dark-wine), 0 16px 48px rgba(114,24,23,0.4); }
+  }
+
+  .card-image-area {
+    width: 100%; height: 180px;
+    background: linear-gradient(135deg, #0a1f14, #091529);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden; position: relative;
+  }
+  .card-image-area img {
+    width: 100%; height: 100%; object-fit: cover;
+    opacity: 0.85;
+    transition: opacity 0.3s;
+  }
+  .card-image-area img.fallback {
+    object-fit: contain;
+    padding: 12px;
+  }
+  .card-image-area .dino-emoji {
+    font-size: 80px;
+    filter: drop-shadow(0 4px 12px rgba(0,0,0,0.6));
+  }
+  .card-type-badge {
+    position: absolute; top: 8px; right: 8px;
+    background: rgba(10,26,48,0.75);
+    border: 1px solid rgba(148,168,154,0.3);
+    border-radius: 2px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--muted-teal); padding: 3px 7px;
+  }
+
+  .card-body { padding: 14px; }
+  .card-dino-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 26px; letter-spacing: 2px; color: var(--text-light);
+    margin-bottom: 12px; line-height: 1;
+  }
+
+  /* Attributes */
+  .attr-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .attr-item {
+    border-radius: 3px;
+    padding: 8px 10px;
+    cursor: default;
+    border: 1px solid transparent;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    position: relative;
+    overflow: hidden;
+  }
+  .attr-item.clickable {
+    cursor: pointer;
+  }
+  .attr-item.clickable:hover {
+    background: rgba(250,159,66,0.1);
+    border-color: rgba(250,159,66,0.35);
+    transform: translateX(3px);
+  }
+  .attr-item.clickable:active { transform: translateX(3px) scale(0.99); }
+  .attr-item.chosen {
+    background: rgba(250,159,66,0.15);
+    border-color: var(--sandy-brown);
+  }
+  .attr-item.chosen-win { background: rgba(250,159,66,0.18); border-color: var(--sandy-brown); }
+  .attr-item.chosen-lose { background: rgba(114,24,23,0.18); border-color: var(--dark-wine); }
+
+  .attr-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 5px;
+  }
+  .attr-name {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--muted-teal);
+  }
+  .attr-value {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 14px; font-weight: 700; color: var(--text-light);
+  }
+  .attr-bar-bg {
+    height: 4px; background: rgba(255,255,255,0.07); border-radius: 2px; overflow: hidden;
+  }
+  .attr-bar-fill {
+    height: 100%; border-radius: 2px;
+    background: linear-gradient(90deg, var(--pine-teal), var(--muted-teal));
+    transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+  }
+  .attr-item.chosen .attr-bar-fill,
+  .attr-item.chosen-win .attr-bar-fill { background: linear-gradient(90deg, #c97a20, var(--sandy-brown)); }
+  .attr-item.chosen-lose .attr-bar-fill { background: linear-gradient(90deg, #4a0f0e, var(--dark-wine)); }
+
+  /* Card back */
+  .card-back {
+    background: linear-gradient(160deg, #0d2338 0%, #0f2a1e 100%);
+    border: 1px solid var(--card-border);
+    border-radius: 6px;
+    height: 100%;
+    min-height: 380px;
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: 12px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    position: relative; overflow: hidden;
+  }
+  .card-back::before {
+    content: '';
+    position: absolute; inset: 12px;
+    border: 1px solid rgba(41,73,54,0.4);
+    border-radius: 4px;
+  }
+  .card-back-pattern {
+    font-size: 48px; opacity: 0.15;
+    user-select: none; pointer-events: none;
+    letter-spacing: 4px; line-height: 2;
+    text-align: center;
+  }
+  .card-back-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px; letter-spacing: 4px;
+    color: rgba(148,168,154,0.4);
+    position: absolute; bottom: 20px;
+  }
+
+  /* VS divider */
+  .vs-divider {
+    display: flex; align-items: center; justify-content: center;
+    padding-top: 100px;
+  }
+  .vs-text {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 32px; letter-spacing: 2px;
+    color: rgba(148,168,154,0.3);
+  }
+
+  /* Pile indicator */
+  .pile-info {
+    width: 100%; max-width: 980px;
+    text-align: center;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 13px; letter-spacing: 1px;
+    color: var(--muted-teal);
+    min-height: 20px;
+  }
+  .pile-info strong { color: var(--sandy-brown); }
+
+  /* ── VICTORY SCREEN ── */
+  #victory-screen { background: rgba(10,26,48,0.95); backdrop-filter: blur(12px); z-index: 20; }
+
+  .victory-box {
+    text-align: center;
+    padding: 60px 52px;
+    width: min(480px, 90vw);
+    position: relative;
+  }
+  .trophy { font-size: 80px; margin-bottom: 16px; animation: trophyBounce 1s ease infinite alternate; }
+  @keyframes trophyBounce {
+    from { transform: translateY(0) rotate(-5deg); }
+    to   { transform: translateY(-12px) rotate(5deg); }
+  }
+  .victory-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 56px; letter-spacing: 4px; color: var(--sandy-brown);
+    line-height: 1; margin-bottom: 8px;
+  }
+  .victory-subtitle {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 18px; letter-spacing: 2px; color: var(--muted-teal);
+    margin-bottom: 8px;
+  }
+  .victory-winner {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px; letter-spacing: 3px; color: var(--text-light);
+    margin-bottom: 40px;
+  }
+  .btn-replay {
+    background: var(--sandy-brown); color: #0a1a30;
+    border: none; border-radius: 3px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px; letter-spacing: 3px; padding: 14px 48px;
+    cursor: pointer; transition: background 0.2s, transform 0.1s;
+    box-shadow: 0 4px 20px rgba(250,159,66,0.3);
+  }
+  .btn-replay:hover { background: #ffb55a; }
+  .btn-replay:active { transform: scale(0.97); }
+
+  /* confetti particles */
+  .confetti-particle {
+    position: fixed; top: -10px; pointer-events: none; z-index: 30;
+    border-radius: 2px;
+    animation: confettiFall linear forwards;
+  }
+  @keyframes confettiFall {
+    to { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+  }
+
+  /* Responsive */
+  @media (max-width: 680px) {
+    .arena { grid-template-columns: 1fr; gap: 8px; }
+    .vs-divider { padding-top: 0; }
+    .card-back { min-height: 120px; }
+    .card-back-pattern { font-size: 28px; }
+  }
+
+  /* Tooltip hint */
+  .hint {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 12px; letter-spacing: 1px; text-transform: uppercase;
+    color: rgba(148,168,154,0.45); text-align: center; margin-top: 6px;
+  }
+
+  .next-btn {
+    width: 100%; margin-top: 10px;
+    background: transparent;
+    border: 1px solid var(--pine-teal);
+    color: var(--muted-teal);
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 14px; letter-spacing: 2px; text-transform: uppercase;
+    padding: 10px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s, color 0.2s;
+  }
+  .next-btn:hover { background: rgba(41,73,54,0.4); border-color: var(--muted-teal); color: var(--text-light); }
+</style>
+</head>
+<body>
+
+<!-- ══════════════ SETUP SCREEN ══════════════ -->
+<div class="screen" id="setup-screen">
+  <div class="setup-box">
+    <h1>Trunfo Dino</h1>
+    <p class="subtitle">O duelo jurássico definitivo</p>
+
+    <div class="fields-row">
+      <div class="field">
+        <label>Player 1</label>
+        <input type="text" id="player1-name" placeholder="Nome do Player 1" maxlength="20"/>
+      </div>
+      <div class="field">
+        <label>Player 2</label>
+        <input type="text" id="player2-name" placeholder="Nome do Player 2" maxlength="20"/>
+      </div>
+    </div>
+
+    <div class="fields-row">
+      <div class="field">
+        <label>Cartas por jogador</label>
+        <input type="number" id="card-count-input" value="5" min="2" max="30"/>
+      </div>
+      <div class="field">
+        <label>Modo de seleção</label>
+        <select id="game-mode">
+          <option value="random">Aleatório</option>
+          <option value="top">Mais Famosos</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="btn-start" onclick="startGame()">JOGAR</button>
+  </div>
+</div>
+
+<!-- ══════════════ GAME SCREEN ══════════════ -->
+<div class="screen hidden" id="game-screen">
+  <div class="game-header">
+    <span class="game-title">Trunfo Dino</span>
+  </div>
+
+  <div class="status-bar" id="status-bar">Carregando...</div>
+
+  <div class="arena">
+    <!-- Player 1 -->
+    <div class="player-panel" id="panel-p1">
+      <div class="player-info inactive-player" id="p1-info">
+        <span class="player-name" id="p1-label">Player 1</span>
+        <span class="card-count"><span id="p1-count">0</span> cartas</span>
+      </div>
+      <div id="card-p1"></div>
+      <p class="hint" id="hint-p1"></p>
+      <button class="next-btn hidden" id="next-btn" onclick="nextRound()">PRÓXIMA RODADA →</button>
+    </div>
+
+    <!-- VS -->
+    <div class="vs-divider"><span class="vs-text">VS</span></div>
+
+    <!-- Player 2 -->
+    <div class="player-panel" id="panel-p2">
+      <div class="player-info inactive-player" id="p2-info">
+        <span class="player-name" id="p2-label">Player 2</span>
+        <span class="card-count"><span id="p2-count">0</span> cartas</span>
+      </div>
+      <div id="card-p2"></div>
+    </div>
+  </div>
+
+  <div class="pile-info" id="pile-info"></div>
+</div>
+
+<!-- ══════════════ VICTORY SCREEN ══════════════ -->
+<div class="screen hidden" id="victory-screen">
+  <div class="victory-box">
+    <div class="trophy">🏆</div>
+    <div class="victory-title">VITÓRIA!</div>
+    <div class="victory-subtitle">O campeão jurássico é</div>
+    <div class="victory-winner" id="winner-name">—</div>
+    <button class="btn-replay" onclick="resetGame()">JOGAR NOVAMENTE</button>
+  </div>
+</div>
+
+<script>
+// ────────────────────────────────────────────
+//  ESTADO DO JOGO
+// ────────────────────────────────────────────
+const state = {
+  p1: { name: '', deck: [] },
+  p2: { name: '', deck: [] },
+  activeTurn: 1,          // 1 = p1, 2 = p2
+  pile: [],               // cartas na mesa (empates)
+  phase: 'choose',        // 'choose' | 'reveal' | 'next'
+  chosenAttr: null,
+  revealed: false,
+};
+
+// Limites dos atributos para calcular as barras
+const ATTR_MAX = {
+  altura: 20, comprimento: 40, peso: 80000,
+  velocidade: 80, agilidade: 10, longevidade: 10,
+  numero_magico: 10, fama: 10,
+};
+
+const ATTR_LABELS = {
+  altura: 'Altura (m)', comprimento: 'Comprimento (m)',
+  peso: 'Peso (kg)', velocidade: 'Velocidade (km/h)',
+  agilidade: 'Agilidade', longevidade: 'Longevidade',
+  numero_magico: 'Número Mágico',
+};
+
+const PLAYABLE_ATTRS = ['altura','comprimento','peso','velocidade','agilidade','longevidade','numero_magico'];
+
+// ────────────────────────────────────────────
+//  INICIAR JOGO
+// ────────────────────────────────────────────
+async function startGame() {
+  const p1Name = document.getElementById('player1-name').value.trim() || 'Player 1';
+  const p2Name = document.getElementById('player2-name').value.trim() || 'Player 2';
+  const n = parseInt(document.getElementById('card-count-input').value) || 5;
+  const mode = document.getElementById('game-mode').value;
+
+  const total = n * 2;
+  const url = mode === 'top'
+    ? `http://localhost:3000/dinos/top/fama/${total}`
+    : `http://localhost:3000/dinos/random/${total}`;
+
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('Erro na API');
+    const dinos = await res.json();
+
+    if (dinos.length < 2) {
+      alert('Não há dinos suficientes no banco!');
+      return;
+    }
+
+    // Distribui as cartas
+    const half = Math.floor(dinos.length / 2);
+    state.p1.name = p1Name;
+    state.p2.name = p2Name;
+    state.p1.deck = dinos.slice(0, half);
+    state.p2.deck = dinos.slice(half, half * 2);
+    // Randomiza numero_magico de todas as cartas
+    const allCards = [...state.p1.deck, ...state.p2.deck];
+    allCards.forEach(card => {
+      card.numero_magico = Math.floor(Math.random() * 10) + 1;
+    });
+
+    state.pile = [];
+    state.activeTurn = 1;
+    state.phase = 'choose';
+    state.chosenAttr = null;
+    state.revealed = false;
+
+    showScreen('game-screen');
+    render();
+  } catch (err) {
+    alert('Erro ao conectar na API: ' + err.message);
+  }
+}
+
+// ────────────────────────────────────────────
+//  RENDERIZAÇÃO PRINCIPAL
+// ────────────────────────────────────────────
+function render() {
+  const p1 = state.p1;
+  const p2 = state.p2;
+  const isP1Turn = state.activeTurn === 1;
+
+  // Labels e contadores
+  document.getElementById('p1-label').textContent = p1.name;
+  document.getElementById('p2-label').textContent = p2.name;
+  document.getElementById('p1-label').className = 'player-name ' + (isP1Turn ? 'active' : 'inactive');
+  document.getElementById('p2-label').className = 'player-name ' + (!isP1Turn ? 'active' : 'inactive');
+  document.getElementById('p1-info').className = 'player-info ' + (isP1Turn ? 'active-player' : 'inactive-player');
+  document.getElementById('p2-info').className = 'player-info ' + (!isP1Turn ? 'active-player' : 'inactive-player');
+  document.getElementById('p1-count').textContent = p1.deck.length;
+  document.getElementById('p2-count').textContent = p2.deck.length;
+
+  // Cartas
+  const c1 = p1.deck[0];
+  const c2 = p2.deck[0];
+
+  if (isP1Turn) {
+    // P1 é ativo — mostra carta de p1 clicável, p2 virada
+    document.getElementById('card-p1').innerHTML = buildCard(c1, true, isP1Turn);
+    document.getElementById('card-p2').innerHTML = state.revealed
+      ? buildCard(c2, false, false)
+      : buildCardBack();
+    document.getElementById('hint-p1').textContent = state.phase === 'choose'
+      ? 'Escolha um atributo para desafiar' : '';
+  } else {
+    // P2 é ativo — mostra carta de p2 clicável, p1 virada
+    document.getElementById('card-p1').innerHTML = state.revealed
+      ? buildCard(c1, false, false)
+      : buildCardBack();
+    document.getElementById('card-p2').innerHTML = buildCard(c2, true, !isP1Turn);
+    document.getElementById('hint-p1').textContent = '';
+  }
+
+  // Botão next
+  const nextBtn = document.getElementById('next-btn');
+  if (state.phase === 'next') {
+    nextBtn.classList.remove('hidden');
+  } else {
+    nextBtn.classList.add('hidden');
+  }
+
+  // Pile info
+  const pileEl = document.getElementById('pile-info');
+  if (state.pile.length > 0) {
+    pileEl.innerHTML = `<strong>${state.pile.length}</strong> carta${state.pile.length > 1 ? 's' : ''} em disputa na mesa`;
+  } else {
+    pileEl.textContent = '';
+  }
+}
+
+// ────────────────────────────────────────────
+//  BUILD CARD HTML
+// ────────────────────────────────────────────
+function buildCard(dino, clickable, isActiveSide) {
+  const attrs = PLAYABLE_ATTRS.map((attr, idx) => {
+    const val = dino[attr];
+    if (val === null || val === undefined) return '';
+    const max = ATTR_MAX[attr] || 100;
+    const pct = Math.min(100, (parseFloat(val) / max) * 100).toFixed(1);
+    const isChosen = state.chosenAttr === attr;
+    let cls = 'attr-item';
+    if (clickable && state.phase === 'choose') cls += ' clickable';
+    if (isChosen && (state.phase === 'reveal' || state.phase === 'next')) cls += ' chosen';
+
+    const onclick = (clickable && state.phase === 'choose')
+      ? `onclick="chooseAttr('${attr}')"` : '';
+
+    const keyLabel = clickable && state.phase === 'choose'
+      ? `<span class="attr-key">[${idx + 1}]</span>` : '';
+
+    return `
+      <div class="${cls}" ${onclick} data-attr="${attr}">
+        <div class="attr-header">
+          <span class="attr-name">${keyLabel}${ATTR_LABELS[attr]}</span>
+          <span class="attr-value">${formatVal(attr, val)}</span>
+        </div>
+        <div class="attr-bar-bg">
+          <div class="attr-bar-fill" style="width:${pct}%"></div>
+        </div>
+      </div>`;
+  }).join('');
+
+  // Monta URL da imagem: tenta GitHub raw, fallback para SVG embutido
+  const FALLBACK_SVG = `imgs/dino.svg`;
+  const nomeSemEspacos = dino.nome ? dino.nome.replace(/ /g, '') : '';
+  const imgSrc = `https://raw.githubusercontent.com/rafaellindemann/trunfo-dino/main/imgs/${nomeSemEspacos}.png`;
+  const imgHtml = `<img src="${imgSrc}" alt="${dino.nome}"
+    onerror="this.onerror=null;this.src='${FALLBACK_SVG}';this.classList.add('fallback')"/>`;
+
+  const activeCls = isActiveSide ? 'active-turn' : '';
+
+  return `
+    <div class="dino-card ${activeCls}" id="card-obj-${isActiveSide ? 'active' : 'idle'}">
+      <div class="card-image-area">
+        ${imgHtml}
+        <span class="card-type-badge">${dino.tipo || '—'}</span>
+      </div>
+      <div class="card-body">
+        <div class="card-dino-name">${dino.nome}</div>
+        <div class="attr-list">${attrs}</div>
+      </div>
+    </div>`;
+}
+
+function buildCardBack() {
+  return `
+    <div class="card-back">
+      <div class="card-back-pattern">🦕🦖🦕🦖<br/>🦖🦕🦖🦕<br/>🦕🦖🦕🦖</div>
+      <span class="card-back-label">TRUNFO DINO</span>
+    </div>`;
+}
+
+function formatVal(attr, val) {
+  if (attr === 'peso') return val >= 1000 ? (val/1000).toFixed(1) + 't' : val + 'kg';
+  if (attr === 'altura' || attr === 'comprimento') return parseFloat(val).toFixed(1) + 'm';
+  if (attr === 'velocidade') return val + ' km/h';
+  return val;
+}
+
+// ────────────────────────────────────────────
+//  LÓGICA DE JOGADA
+// ────────────────────────────────────────────
+function chooseAttr(attr) {
+  if (state.phase !== 'choose') return;
+  state.chosenAttr = attr;
+  state.phase = 'reveal';
+  state.revealed = true;
+
+  render(); // revela carta adversária
+
+  // Compara atributos
+  setTimeout(() => {
+    const c1 = state.p1.deck[0];
+    const c2 = state.p2.deck[0];
+    const v1 = parseFloat(c1[attr]);
+    const v2 = parseFloat(c2[attr]);
+
+    const statusEl = document.getElementById('status-bar');
+    const activeCard = state.activeTurn === 1 ? c1 : c2;
+    const idleCard   = state.activeTurn === 1 ? c2 : c1;
+    const activeName = state.activeTurn === 1 ? state.p1.name : state.p2.name;
+    const idleName   = state.activeTurn === 1 ? state.p2.name : state.p1.name;
+
+    const activeVal  = state.activeTurn === 1 ? v1 : v2;
+    const idleVal    = state.activeTurn === 1 ? v2 : v1;
+
+    if (activeVal > idleVal) {
+      // Ativo vence
+      statusEl.className = 'status-bar win';
+      statusEl.textContent = `${activeName} venceu a rodada! +${state.pile.length + 2} cartas`;
+      highlightAttr(true);
+      scheduleMoveCards(state.activeTurn);
+    } else if (activeVal < idleVal) {
+      // Idle vence
+      statusEl.className = 'status-bar lose';
+      statusEl.textContent = `${idleName} venceu a rodada! +${state.pile.length + 2} cartas`;
+      highlightAttr(false);
+      scheduleMoveCards(state.activeTurn === 1 ? 2 : 1);
+    } else {
+      // Empate
+      statusEl.className = 'status-bar draw';
+      statusEl.textContent = `Empate! As cartas ficam na mesa. Próxima rodada decide!`;
+      scheduleDraw();
+    }
+
+    state.phase = 'next';
+    render();
+  }, 350);
+}
+
+function highlightAttr(activeWon) {
+  // Adiciona classe visual nas barras escolhidas
+  // feito via re-render com estado
+}
+
+function scheduleMoveCards(winnerPlayer) {
+  setTimeout(() => {
+    const c1 = state.p1.deck.shift();
+    const c2 = state.p2.deck.shift();
+    const won = [c1, c2, ...state.pile];
+    state.pile = [];
+
+    if (winnerPlayer === 1) {
+      state.p1.deck.push(...won);
+      state.activeTurn = 1;
+    } else {
+      state.p2.deck.push(...won);
+      state.activeTurn = 2;
+    }
+    checkVictory();
+  }, 100);
+}
+
+function scheduleDraw() {
+  setTimeout(() => {
+    const c1 = state.p1.deck.shift();
+    const c2 = state.p2.deck.shift();
+    state.pile.push(c1, c2);
+    // Mantém o mesmo jogador como ativo (já que houve empate, ele escolhe de novo)
+  }, 100);
+}
+
+function nextRound() {
+  state.phase = 'choose';
+  state.chosenAttr = null;
+  state.revealed = false;
+  render();
+  updateStatus();
+}
+
+function updateStatus() {
+  const activeName = state.activeTurn === 1 ? state.p1.name : state.p2.name;
+  const statusEl = document.getElementById('status-bar');
+  statusEl.className = 'status-bar';
+  statusEl.textContent = `Vez de ${activeName} — escolha um atributo para desafiar!`;
+}
+
+function checkVictory() {
+  if (state.p1.deck.length === 0) {
+    endGame(state.p2.name);
+  } else if (state.p2.deck.length === 0) {
+    endGame(state.p1.name);
+  } else {
+    // continua
+  }
+}
+
+// ────────────────────────────────────────────
+//  FIM DE JOGO
+// ────────────────────────────────────────────
+function endGame(winnerName) {
+  document.getElementById('winner-name').textContent = winnerName;
+  showScreen('victory-screen');
+  spawnConfetti();
+}
+
+function spawnConfetti() {
+  const colors = ['#fa9f42','#94a89a','#294936','#0d2149','#721817','#ffffff'];
+  for (let i = 0; i < 80; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-particle';
+    el.style.cssText = `
+      left: ${Math.random()*100}vw;
+      width: ${Math.random()*8+4}px;
+      height: ${Math.random()*14+6}px;
+      background: ${colors[Math.floor(Math.random()*colors.length)]};
+      animation-duration: ${Math.random()*2+1.5}s;
+      animation-delay: ${Math.random()*1}s;
+      transform: rotate(${Math.random()*360}deg);
+    `;
+    document.body.appendChild(el);
+    el.addEventListener('animationend', () => el.remove());
+  }
+}
+
+// ────────────────────────────────────────────
+//  UTILITÁRIOS
+// ────────────────────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+}
+
+function resetGame() {
+  document.querySelectorAll('.confetti-particle').forEach(e => e.remove());
+  showScreen('setup-screen');
+}
+
+// ────────────────────────────────────────────
+//  INICIALIZAÇÃO
+// ────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  document.addEventListener('keydown', (e) => {
+    // [1]-[7] escolhe atributo pelo teclado
+    if (state.phase === 'choose') {
+      const idx = parseInt(e.key) - 1;
+      if (!isNaN(idx) && idx >= 0 && idx < PLAYABLE_ATTRS.length) {
+        chooseAttr(PLAYABLE_ATTRS[idx]);
+      }
+    }
+    // Enter ou Espaço avança para próxima rodada
+    if (state.phase === 'next' && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      nextRound();
+    }
+  });
+});
+</script>
+</body>
+</html>

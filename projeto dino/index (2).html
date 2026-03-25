@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Trunfo Dino — Painel de Testes</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --coffee-bean: #7f5539ff;
+      --camel: #a68a64ff;
+      --almond-cream: #ede0d4ff;
+      --dusty-olive: #656d4aff;
+      --ebony: #414833ff;
+      --surface: #2a2e1f;
+      --card-bg: #33381f22;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Crimson Pro', serif;
+      background-color: var(--ebony);
+      color: var(--almond-cream);
+      min-height: 100vh;
+      overflow-x: hidden;
+      cursor: default;
+    }
+
+    /* ── Fundo animado ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 20% 10%, #656d4a22 0%, transparent 60%),
+        radial-gradient(ellipse 60% 80% at 80% 90%, #7f553922 0%, transparent 60%),
+        repeating-linear-gradient(
+          45deg,
+          transparent,
+          transparent 40px,
+          #ffffff04 40px,
+          #ffffff04 41px
+        );
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Partículas de fundo (pegadas de dino) ── */
+    .track {
+      position: fixed;
+      font-size: 1.4rem;
+      opacity: 0.06;
+      pointer-events: none;
+      z-index: 0;
+      animation: drift linear infinite;
+    }
+    @keyframes drift {
+      from { transform: translateY(110vh) rotate(0deg); }
+      to   { transform: translateY(-10vh)  rotate(360deg); }
+    }
+
+    /* ── Header ── */
+    header {
+      position: relative;
+      z-index: 10;
+      text-align: center;
+      padding: 3.5rem 1rem 2rem;
+    }
+    .logo-wrap {
+      display: inline-block;
+      position: relative;
+    }
+    .logo-icon {
+      font-size: 5rem;
+      line-height: 1;
+      display: block;
+      animation: roar 4s ease-in-out infinite;
+      filter: drop-shadow(0 0 24px #a68a6488);
+    }
+    @keyframes roar {
+      0%,100% { transform: scale(1) rotate(-3deg); }
+      50%      { transform: scale(1.08) rotate(3deg); }
+    }
+    h1 {
+      font-family: 'Cinzel Decorative', serif;
+      font-size: clamp(1.6rem, 5vw, 3.2rem);
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      background: linear-gradient(135deg, var(--almond-cream) 30%, var(--camel));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-top: .5rem;
+      text-shadow: none;
+    }
+    .subtitle {
+      font-size: 1rem;
+      color: var(--camel);
+      letter-spacing: .25em;
+      text-transform: uppercase;
+      margin-top: .4rem;
+      font-style: italic;
+    }
+
+    /* ── Barra de ações ── */
+    .toolbar {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      flex-wrap: wrap;
+      gap: .75rem;
+      justify-content: center;
+      padding: 1rem 1.5rem 2rem;
+    }
+    .btn {
+      font-family: 'Cinzel Decorative', serif;
+      font-size: .72rem;
+      letter-spacing: .08em;
+      padding: .6rem 1.4rem;
+      border: 1.5px solid var(--camel);
+      border-radius: 3px;
+      background: transparent;
+      color: var(--almond-cream);
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: color .2s, border-color .2s, transform .15s;
+    }
+    .btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--camel);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform .25s cubic-bezier(.4,0,.2,1);
+      z-index: -1;
+    }
+    .btn:hover::before { transform: scaleX(1); }
+    .btn:hover { color: var(--ebony); border-color: var(--camel); transform: translateY(-2px); }
+    .btn:active { transform: translateY(0); }
+
+    .btn-primary { border-color: var(--dusty-olive); }
+    .btn-primary::before { background: var(--dusty-olive); }
+
+    .btn-danger { border-color: var(--coffee-bean); }
+    .btn-danger::before { background: var(--coffee-bean); }
+
+    /* ── Status bar ── */
+    #statusBar {
+      position: relative;
+      z-index: 10;
+      margin: 0 1.5rem 1.5rem;
+      padding: .75rem 1.2rem;
+      border-left: 3px solid var(--dusty-olive);
+      background: #656d4a18;
+      border-radius: 0 4px 4px 0;
+      font-size: .9rem;
+      color: var(--camel);
+      min-height: 2.6rem;
+      transition: opacity .3s;
+      display: flex;
+      align-items: center;
+      gap: .6rem;
+    }
+    #statusBar.error  { border-color: var(--coffee-bean); color: #e8a87c; background: #7f553918; }
+    #statusBar.success{ border-color: var(--dusty-olive); color: #b8c9a0; background: #656d4a18; }
+    .spinner {
+      width: 14px; height: 14px;
+      border: 2px solid transparent;
+      border-top-color: var(--camel);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      flex-shrink: 0;
+      display: none;
+    }
+    .spinner.active { display: block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Modal de formulário ── */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: #0006;
+      backdrop-filter: blur(6px);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .3s;
+    }
+    .overlay.open { opacity: 1; pointer-events: all; }
+
+    .modal {
+      background: var(--ebony);
+      border: 1px solid var(--camel);
+      border-radius: 8px;
+      padding: 2rem;
+      width: min(480px, 92vw);
+      position: relative;
+      transform: translateY(30px) scale(.96);
+      transition: transform .35s cubic-bezier(.34,1.56,.64,1);
+      box-shadow: 0 24px 60px #0009;
+    }
+    .overlay.open .modal {
+      transform: translateY(0) scale(1);
+    }
+    .modal h2 {
+      font-family: 'Cinzel Decorative', serif;
+      font-size: 1rem;
+      color: var(--camel);
+      margin-bottom: 1.4rem;
+      padding-bottom: .8rem;
+      border-bottom: 1px solid #ffffff18;
+    }
+    .close-modal {
+      position: absolute;
+      top: 1rem; right: 1rem;
+      background: none;
+      border: none;
+      color: var(--camel);
+      font-size: 1.4rem;
+      cursor: pointer;
+      line-height: 1;
+      transition: color .2s, transform .2s;
+    }
+    .close-modal:hover { color: var(--almond-cream); transform: rotate(90deg); }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: .35rem;
+      margin-bottom: 1rem;
+    }
+    .field label {
+      font-size: .78rem;
+      text-transform: uppercase;
+      letter-spacing: .12em;
+      color: var(--camel);
+    }
+    .field input {
+      font-family: 'Crimson Pro', serif;
+      font-size: 1rem;
+      padding: .55rem .85rem;
+      background: #ffffff08;
+      border: 1px solid #ffffff22;
+      border-radius: 4px;
+      color: var(--almond-cream);
+      outline: none;
+      transition: border-color .2s, background .2s;
+    }
+    .field input:focus { border-color: var(--camel); background: #ffffff10; }
+
+    .modal-actions {
+      display: flex;
+      gap: .75rem;
+      margin-top: 1.6rem;
+      justify-content: flex-end;
+    }
+
+    /* ── Grid de cards ── */
+    #dinoGrid {
+      position: relative;
+      z-index: 10;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1.4rem;
+      padding: 0 1.5rem 4rem;
+    }
+
+    /* ── Card ── */
+    .dino-card {
+      background: linear-gradient(145deg, #33381fee, #2a2e1fee);
+      border: 1px solid #a68a6430;
+      border-radius: 10px;
+      padding: 1.6rem;
+      position: relative;
+      overflow: hidden;
+      transition: transform .3s cubic-bezier(.34,1.2,.64,1), box-shadow .3s, border-color .3s;
+      animation: cardIn .5s cubic-bezier(.34,1.2,.64,1) both;
+    }
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(28px) scale(.94); }
+      to   { opacity: 1; transform: translateY(0)   scale(1); }
+    }
+    .dino-card:hover {
+      transform: translateY(-6px) scale(1.01);
+      box-shadow: 0 20px 50px #0006, 0 0 0 1px #a68a6460;
+      border-color: var(--camel);
+    }
+
+    /* linha de accent no topo */
+    .dino-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--dusty-olive), var(--camel), var(--coffee-bean));
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform .35s;
+    }
+    .dino-card:hover::before { transform: scaleX(1); }
+
+    /* brilho no hover */
+    .dino-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at var(--mx,50%) var(--my,50%), #a68a640d 0%, transparent 65%);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity .3s;
+    }
+    .dino-card:hover::after { opacity: 1; }
+
+    .card-badge {
+      position: absolute;
+      top: 1rem; right: 1rem;
+      font-size: .65rem;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      padding: .25rem .6rem;
+      background: #656d4a30;
+      border: 1px solid #656d4a80;
+      border-radius: 999px;
+      color: var(--dusty-olive);
+    }
+
+    .card-emoji {
+      font-size: 3rem;
+      line-height: 1;
+      margin-bottom: .75rem;
+      display: block;
+      animation: bobble 3s ease-in-out infinite;
+    }
+    @keyframes bobble {
+      0%,100% { transform: translateY(0) rotate(-2deg); }
+      50%      { transform: translateY(-4px) rotate(2deg); }
+    }
+
+    .card-name {
+      font-family: 'Cinzel Decorative', serif;
+      font-size: 1rem;
+      color: var(--almond-cream);
+      margin-bottom: .4rem;
+      line-height: 1.3;
+    }
+    .card-id {
+      font-size: .78rem;
+      color: var(--camel);
+      opacity: .7;
+      margin-bottom: .9rem;
+    }
+
+    .card-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .5rem;
+      margin-bottom: 1rem;
+    }
+    .stat {
+      background: #ffffff06;
+      border-radius: 5px;
+      padding: .4rem .6rem;
+    }
+    .stat-label {
+      font-size: .65rem;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      color: var(--camel);
+      opacity: .8;
+    }
+    .stat-value {
+      font-size: .95rem;
+      color: var(--almond-cream);
+      font-weight: 600;
+      word-break: break-all;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: .5rem;
+      margin-top: 1rem;
+      border-top: 1px solid #ffffff10;
+      padding-top: 1rem;
+    }
+    .card-btn {
+      flex: 1;
+      font-family: 'Crimson Pro', serif;
+      font-size: .8rem;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      padding: .4rem;
+      border-radius: 4px;
+      border: 1px solid;
+      cursor: pointer;
+      background: transparent;
+      transition: background .2s, color .2s, transform .15s;
+    }
+    .card-btn:active { transform: scale(.96); }
+    .card-btn-edit  { border-color: var(--dusty-olive); color: var(--dusty-olive); }
+    .card-btn-edit:hover  { background: var(--dusty-olive); color: var(--ebony); }
+    .card-btn-del   { border-color: var(--coffee-bean); color: var(--coffee-bean); }
+    .card-btn-del:hover   { background: var(--coffee-bean); color: var(--almond-cream); }
+
+    /* ── Estado vazio ── */
+    .empty-state {
+      grid-column: 1/-1;
+      text-align: center;
+      padding: 5rem 2rem;
+      color: var(--camel);
+      opacity: .6;
+      animation: cardIn .5s ease both;
+    }
+    .empty-state span { font-size: 4rem; display: block; margin-bottom: 1rem; }
+
+    /* ── Tooltip de resposta raw ── */
+    #rawPanel {
+      position: relative;
+      z-index: 10;
+      margin: 0 1.5rem 2rem;
+      background: #1a1d10;
+      border: 1px solid #ffffff15;
+      border-radius: 6px;
+      overflow: hidden;
+      max-height: 0;
+      transition: max-height .4s ease;
+    }
+    #rawPanel.open { max-height: 400px; }
+    #rawPanel pre {
+      padding: 1rem;
+      font-size: .76rem;
+      color: #b8c9a0;
+      overflow: auto;
+      max-height: 400px;
+      white-space: pre-wrap;
+    }
+    .raw-toggle {
+      font-size: .72rem;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--camel);
+      opacity: .6;
+      cursor: pointer;
+      text-align: right;
+      padding: 0 1.5rem .6rem;
+      position: relative;
+      z-index: 10;
+      transition: opacity .2s;
+    }
+    .raw-toggle:hover { opacity: 1; }
+
+    /* ── Responsivo ── */
+    @media (max-width: 500px) {
+      h1 { font-size: 1.3rem; }
+      .card-stats { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Pegadas flutuantes -->
+<script>
+  ['🦕','🦖','🐾','🌿','🌋','💀'].forEach((e,i) => {
+    for(let j=0;j<3;j++){
+      const el = document.createElement('div');
+      el.className = 'track';
+      el.textContent = e;
+      el.style.left = Math.random()*100+'vw';
+      el.style.animationDuration = (18+Math.random()*20)+'s';
+      el.style.animationDelay = -(Math.random()*30)+'s';
+      el.style.fontSize = (.8+Math.random()*1.8)+'rem';
+      document.body.appendChild(el);
+    }
+  });
+</script>
+
+<header>
+  <div class="logo-wrap">
+    <span class="logo-icon">🦕</span>
+  </div>
+  <h1>Trunfo Dino</h1>
+  <p class="subtitle">Painel de Testes da API</p>
+</header>
+
+<div class="toolbar">
+  <button class="btn" onclick="getDinos()">🦴 GET /dinos</button>
+  <button class="btn btn-primary" onclick="openCreate()">➕ POST /dinos</button>
+  <button class="btn" onclick="promptGetById()">🔍 GET /dinos/:id</button>
+  <button class="btn btn-primary" onclick="promptPut()">✏️ PUT /dinos/:id</button>
+  <button class="btn btn-danger" onclick="promptDelete()">🗑️ DELETE /dinos/:id</button>
+</div>
+
+<div id="statusBar">
+  <div class="spinner" id="spinner"></div>
+  <span id="statusMsg">Aguardando comando…</span>
+</div>
+
+<div id="rawPanel"><pre id="rawContent"></pre></div>
+<div class="raw-toggle" id="rawToggle" onclick="toggleRaw()" style="display:none">Ver resposta JSON ▾</div>
+
+<div id="dinoGrid"></div>
+
+<!-- Modal -->
+<div class="overlay" id="overlay" onclick="maybeClose(event)">
+  <div class="modal" id="modal">
+    <button class="close-modal" onclick="closeModal()">✕</button>
+    <h2 id="modalTitle">Formulário</h2>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+  const BASE = 'http://localhost:3000';
+  let lastRaw = null;
+
+  /* ── helpers UI ── */
+  function setStatus(msg, type='info') {
+    const bar = document.getElementById('statusBar');
+    bar.className = type;
+    document.getElementById('statusMsg').textContent = msg;
+    document.getElementById('spinner').classList.remove('active');
+  }
+  function setLoading(msg) {
+    document.getElementById('statusBar').className = '';
+    document.getElementById('statusMsg').textContent = msg;
+    document.getElementById('spinner').classList.add('active');
+  }
+  function showRaw(data) {
+    lastRaw = data;
+    document.getElementById('rawContent').textContent = JSON.stringify(data, null, 2);
+    document.getElementById('rawToggle').style.display = 'block';
+    document.getElementById('rawPanel').classList.remove('open');
+    document.getElementById('rawToggle').textContent = 'Ver resposta JSON ▾';
+  }
+  function toggleRaw() {
+    const p = document.getElementById('rawPanel');
+    const t = document.getElementById('rawToggle');
+    p.classList.toggle('open');
+    t.textContent = p.classList.contains('open') ? 'Fechar JSON ▴' : 'Ver resposta JSON ▾';
+  }
+
+  /* ── Modal helpers ── */
+  function openModal(title, bodyHTML) {
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalBody').innerHTML = bodyHTML;
+    document.getElementById('overlay').classList.add('open');
+  }
+  function closeModal() {
+    document.getElementById('overlay').classList.remove('open');
+  }
+  function maybeClose(e) {
+    if (e.target === document.getElementById('overlay')) closeModal();
+  }
+
+  function dinoForm(values={}) {
+    return `
+      <div class="field"><label>Nome</label>
+        <input id="f_nome"          value="${values.nome||''}"          placeholder="Ex: T-Rex"/></div>
+      <div class="field"><label>Altura (m)</label>
+        <input id="f_altura"        value="${values.altura||''}"        placeholder="Ex: 6.0" type="number" step="any"/></div>
+      <div class="field"><label>Comprimento (m)</label>
+        <input id="f_comprimento"   value="${values.comprimento||''}"   placeholder="Ex: 12.0" type="number" step="any"/></div>
+      <div class="field"><label>Peso (kg)</label>
+        <input id="f_peso"          value="${values.peso||''}"          placeholder="Ex: 8000" type="number" step="any"/></div>
+      <div class="field"><label>Velocidade (km/h)</label>
+        <input id="f_velocidade"    value="${values.velocidade||''}"    placeholder="Ex: 45" type="number" step="any"/></div>
+      <div class="field"><label>Agilidade (1–10)</label>
+        <input id="f_agilidade"     value="${values.agilidade||''}"     placeholder="Ex: 7" type="number" step="any"/></div>
+      <div class="field"><label>Longevidade (anos)</label>
+        <input id="f_longevidade"   value="${values.longevidade||''}"   placeholder="Ex: 30" type="number" step="any"/></div>
+      <div class="field"><label>Número Mágico</label>
+        <input id="f_numero_magico" value="${values.numero_magico||''}" placeholder="Ex: 42" type="number" step="any"/></div>
+      <div class="field"><label>Imagem (URL)</label>
+        <input id="f_imagem"        value="${values.imagem||''}"        placeholder="https://…"/></div>
+    `;
+  }
+  function getFormValues() {
+    return {
+      nome:          document.getElementById('f_nome').value,
+      altura:        document.getElementById('f_altura').value,
+      comprimento:   document.getElementById('f_comprimento').value,
+      peso:          document.getElementById('f_peso').value,
+      velocidade:    document.getElementById('f_velocidade').value,
+      agilidade:     document.getElementById('f_agilidade').value,
+      longevidade:   document.getElementById('f_longevidade').value,
+      numero_magico: document.getElementById('f_numero_magico').value,
+      imagem:        document.getElementById('f_imagem').value,
+    };
+  }
+
+  /* ── Requisições ── */
+  async function request(method, path, body=null) {
+    setLoading(`${method} ${path}…`);
+    try {
+      const opts = { method, headers: {'Content-Type':'application/json'} };
+      if (body) opts.body = JSON.stringify(body);
+      const res = await fetch(BASE+path, opts);
+      const data = await res.json();
+      showRaw(data);
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      setStatus(`✅ ${method} ${path} — ${res.status}`, 'success');
+      return data;
+    } catch(e) {
+      setStatus(`❌ ${e.message}`, 'error');
+      return null;
+    }
+  }
+
+  /* ── GET /dinos ── */
+  async function getDinos() {
+    const data = await request('GET', '/dinos');
+    if (data) renderCards(Array.isArray(data) ? data : [data]);
+  }
+
+  /* ── Renderizar cards ── */
+  const EMOJIS = ['🦕','🦖','🐊','🦎','🐉','🦴','🌋','🧬'];
+  function randomEmoji(id) { return EMOJIS[(id||0) % EMOJIS.length]; }
+
+  const STAT_FIELDS = [
+    { key: 'altura',        label: 'Altura',      unit: 'm'    },
+    { key: 'comprimento',   label: 'Comprimento', unit: 'm'    },
+    { key: 'peso',          label: 'Peso',        unit: 'kg'   },
+    { key: 'velocidade',    label: 'Velocidade',  unit: 'km/h' },
+    { key: 'agilidade',     label: 'Agilidade',   unit: '/10'  },
+    { key: 'longevidade',   label: 'Longevidade', unit: 'anos' },
+    { key: 'numero_magico', label: '✨ Mágico',   unit: ''     },
+  ];
+
+  function renderCards(dinos) {
+    const grid = document.getElementById('dinoGrid');
+    grid.innerHTML = '';
+    if (!dinos.length) {
+      grid.innerHTML = '<div class="empty-state"><span>🦴</span>Nenhum dinossauro encontrado.</div>';
+      return;
+    }
+    dinos.forEach((d, i) => {
+      const card = document.createElement('div');
+      card.className = 'dino-card';
+      card.style.animationDelay = (i * 0.06)+'s';
+
+      card.addEventListener('mousemove', ev => {
+        const r = card.getBoundingClientRect();
+        card.style.setProperty('--mx', ((ev.clientX-r.left)/r.width*100)+'%');
+        card.style.setProperty('--my', ((ev.clientY-r.top)/r.height*100)+'%');
+      });
+
+      const statsHTML = STAT_FIELDS.map(f => `
+        <div class="stat">
+          <div class="stat-label">${f.label}</div>
+          <div class="stat-value">${d[f.key] != null ? d[f.key]+' '+f.unit : '—'}</div>
+        </div>`).join('');
+
+      const cardId = d.id_dino ?? d.id ?? i;
+
+      card.innerHTML = `
+        <span class="card-badge">#${cardId}</span>
+        <span class="card-emoji">${randomEmoji(cardId)}</span>
+        <div class="card-name">${d.nome ?? 'Sem nome'}</div>
+        <div class="card-id">ID: ${cardId}</div>
+        <div class="card-stats">${statsHTML}</div>
+        <div class="card-actions">
+          <button class="card-btn card-btn-edit" onclick='openEdit(${JSON.stringify(d)})'>Editar</button>
+          <button class="card-btn card-btn-del"  onclick="confirmDelete(${cardId})">Deletar</button>
+        </div>`;
+      grid.appendChild(card);
+    });
+  }
+
+  /* ── GET /dinos/:id ── */
+  async function promptGetById() {
+    openModal('🔍 Buscar Dino por ID', `
+      <div class="field"><label>ID do Dino</label>
+        <input id="f_id" placeholder="Ex: 1" type="number"/></div>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeModal()">Cancelar</button>
+        <button class="btn btn-primary" onclick="doGetById()">Buscar</button>
+      </div>`);
+  }
+  async function doGetById() {
+    const id = document.getElementById('f_id').value;
+    if(!id) return;
+    closeModal();
+    const data = await request('GET', `/dinos/${id}`);
+    if(data) renderCards([data]);
+  }
+
+  /* ── POST /dinos ── */
+  function openCreate() {
+    openModal('➕ Novo Dinossauro', `
+      ${dinoForm()}
+      <div class="modal-actions">
+        <button class="btn" onclick="closeModal()">Cancelar</button>
+        <button class="btn btn-primary" onclick="doCreate()">Criar</button>
+      </div>`);
+  }
+  async function doCreate() {
+    const body = getFormValues();
+    closeModal();
+    await request('POST', '/dinos', body);
+    getDinos();
+  }
+
+  /* ── PUT /dinos/:id ── */
+  function promptPut() {
+    openModal('✏️ Atualizar Dinossauro', `
+      <div class="field"><label>ID do Dino</label>
+        <input id="f_put_id" placeholder="Ex: 1" type="number"/></div>
+      ${dinoForm()}
+      <div class="modal-actions">
+        <button class="btn" onclick="closeModal()">Cancelar</button>
+        <button class="btn btn-primary" onclick="doPut()">Atualizar</button>
+      </div>`);
+  }
+  function openEdit(dino) {
+    const cardId = dino.id_dino ?? dino.id;
+    openModal('✏️ Editar Dinossauro', `
+      <div class="field"><label>ID</label>
+        <input id="f_put_id" value="${cardId}" readonly style="opacity:.5" type="number"/></div>
+      ${dinoForm(dino)}
+      <div class="modal-actions">
+        <button class="btn" onclick="closeModal()">Cancelar</button>
+        <button class="btn btn-primary" onclick="doPut()">Salvar</button>
+      </div>`);
+  }
+  async function doPut() {
+    const id = document.getElementById('f_put_id').value;
+    if(!id) return;
+    const body = getFormValues();
+    closeModal();
+    const data = await request('PUT', `/dinos/${id}`, body);
+    if(data) getDinos();
+  }
+
+  /* ── DELETE /dinos/:id ── */
+  function promptDelete() {
+    openModal('🗑️ Deletar Dinossauro', `
+      <div class="field"><label>ID do Dino</label>
+        <input id="f_del_id" placeholder="Ex: 1" type="number"/></div>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeModal()">Cancelar</button>
+        <button class="btn btn-danger" onclick="doDelete()">Deletar</button>
+      </div>`);
+  }
+  function confirmDelete(id) {
+    openModal('🗑️ Confirmar Exclusão', `
+      <p style="color:var(--camel);margin-bottom:1.5rem">
+        Tem certeza que deseja deletar o dino <strong style="color:var(--almond-cream)">#${id}</strong>?
+      </p>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeModal()">Cancelar</button>
+        <button class="btn btn-danger" onclick="execDelete(${id})">Sim, deletar</button>
+      </div>`);
+  }
+  async function doDelete() {
+    const id = document.getElementById('f_del_id').value;
+    if(!id) return;
+    closeModal();
+    await execDelete(id);
+  }
+  async function execDelete(id) {
+    closeModal();
+    const data = await request('DELETE', `/dinos/${id}`);
+    if(data) getDinos();
+  }
+
+  /* ── Init ── */
+  getDinos();
+</script>
+</body>
+</html>
